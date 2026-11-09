@@ -1,39 +1,76 @@
-# FACAMP · Acesso ao campus
+# Portaria Ágil · Aplicação web
 
-Aplicativo responsivo para agendamento de visitas e controle da portaria, com identidade visual em `#033857`, animações suaves e respeito à preferência de movimento reduzido.
+Portal de acesso ao campus da FACAMP: visitantes criam conta, agendam a visita e recebem um QR code; a portaria confere, libera e registra entradas e saídas. Identidade visual em `#033857`, com animações que respeitam a preferência de movimento reduzido.
 
 ## Recursos
 
-- Cadastro e login com usuário e senha, hash PBKDF2 com salt, sessão em cookie HttpOnly e controle de tentativas de login.
-- Dashboard pessoal, formulário de agendamento, QR code verdadeiro, download, impressão, cópia do código e cancelamento.
-- Aprovação e recusa pela portaria, conferência de QR por câmera quando suportada ou por código, registro de entrada e saída.
-- Banco D1 persistente, autorização no servidor, filtros, busca, exportação CSV e atualização a cada 15 segundos.
-- Modo demonstração isolado, com dados fictícios e alternância entre visitante e portaria.
+**Visitante**
+- Cadastro e login com usuário e senha (hash PBKDF2 com salt, sessão em cookie HttpOnly e limite de tentativas).
+- Agendamento em duas etapas, com máscara de CPF e telefone.
+- Passe com QR code, que pode ser baixado, impresso ou copiado, e cancelamento da visita.
 
-## Desenvolvimento
+**Portaria**
+- Botão grande para ler o QR code pela câmera.
+- Busca de visitantes já cadastrados, com sugestões enquanto digita, e liberação em um toque.
+- Cadastro na hora, que já libera e registra a entrada.
+- Listas de pendentes e de quem está no campus, histórico, busca, filtros e exportação em CSV.
 
-Requer Node.js 22.13 ou mais recente. Instale com `npm run install:ci`, gere as migrações com `npm run db:generate` quando mudar o schema e compile com `npm run build`.
+**Geral**
+- Banco D1 (SQLite), com autorização feita no servidor e atualização automática a cada 15 segundos.
+- Modo demonstração com dados fictícios.
 
-Aplique a migração local antes de usar a API:
+## Tecnologias
 
-```powershell
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_curious_next_avengers.sql
-```
+React 19 com [vinext](https://github.com/cloudflare/vinext) (Next.js sobre Vite), Cloudflare Workers e D1, Drizzle ORM, `qrcode` para gerar os passes e `jsqr` para ler o QR pela câmera quando o navegador não tem leitor nativo.
 
-Defina `PORTARIA_PASSWORD` no arquivo local ignorado `.dev.vars`. A produção usa uma configuração secreta separada do Sites. O login `portaria` é reservado; a conta é criada no primeiro login válido e, se a senha configurada mudar, o próximo login com a nova senha atualiza a conta. O cadastro público sempre cria visitantes.
+## Como rodar
 
-Execute `npm run dev`. O endereço padrão é `http://127.0.0.1:5173`.
+Requer Node.js 22.13 ou mais recente.
+
+1. Instale as dependências:
+
+   ```bash
+   npm install
+   ```
+
+2. Crie o arquivo `.dev.vars` (ele é ignorado pelo Git) com a senha da conta da portaria:
+
+   ```
+   PORTARIA_PASSWORD=sua-senha-aqui
+   ```
+
+3. Crie as tabelas no banco local:
+
+   ```bash
+   npm run build
+   npm run db:migrate
+   ```
+
+4. Inicie o servidor de desenvolvimento e abra `http://127.0.0.1:5173`:
+
+   ```bash
+   npm run dev
+   ```
+
+O login `portaria` é reservado: a conta é criada no primeiro login com a senha configurada e, se essa senha mudar, o próximo login com a senha nova atualiza a conta. O cadastro público sempre cria visitantes.
+
+Ao mudar o schema em `db/schema.ts`, gere uma nova migração com `npm run db:generate`.
 
 ## Verificação
 
-`npx tsc --noEmit` verifica os tipos. `node scripts/smoke.mjs` testa a API contra o servidor local e cria dados fictícios apenas no banco local. O teste lê a senha da portaria de `.dev.vars` (ou da variável `PORTARIA_PASSWORD`). Nunca execute esse teste contra produção.
+- `npx tsc --noEmit` confere os tipos.
+- Com o servidor rodando, `npm test` testa a API ponta a ponta. Ele cria dados fictícios apenas no banco local e lê a senha da portaria do `.dev.vars` (ou da variável `PORTARIA_PASSWORD`). Nunca rode esse teste contra produção.
 
-## Operação
+## Funcionamento
 
-Cada agendamento começa pendente e recebe um token aleatório, sem CPF ou telefone dentro do QR. A portaria precisa aprovar o acesso; a conferência valida data, horário e status. Uma entrada já registrada não permite reutilizar o QR para outra entrada. Todos os horários do campus seguem America/Sao_Paulo.
+- Cada agendamento começa pendente e recebe um token aleatório. O QR não contém CPF nem telefone.
+- A portaria precisa aprovar o acesso. A conferência valida data, horário e status, e um QR já usado não serve para uma segunda entrada.
+- Todos os horários seguem o fuso America/Sao_Paulo.
+- A câmera só funciona em HTTPS ou em `localhost`. Digitar o código do passe funciona como alternativa.
+- Ainda não há integração com a catraca física nem envio automático de e-mail. A recuperação de senha e o cadastro de mais operadores da portaria ficam para as próximas versões.
 
-A leitura por câmera depende de HTTPS, permissão e suporte à BarcodeDetector API. A cópia e inserção manual do código funcionam como alternativa. Não há integração com catraca física ou envio automático de e-mail. Recuperação de senha e provisionamento de mais operadores devem ser implementados conforme a operação da instituição.
+## Publicação
 
-O site é publicado inicialmente com acesso privado na plataforma Sites. O controle de acesso da plataforma é adicional ao login do aplicativo.
+O app roda como um Cloudflare Worker. Para publicar, crie um banco D1 na sua conta Cloudflare, use o id dele no lugar do id local em `vite.config.ts` e defina `PORTARIA_PASSWORD` como segredo do Worker.
 
-As fontes DM Sans e Manrope são carregadas do Google Fonts, com fontes do sistema como alternativa. O logo FACAMP foi fornecido no workspace.
+As fontes DM Sans e Manrope vêm do Google Fonts, com fontes do sistema como alternativa.

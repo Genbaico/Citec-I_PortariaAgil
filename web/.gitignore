@@ -31,15 +31,9 @@ yarn-error.log*
 .dev.vars*
 *.pem
 
-# Checkout-local tool state
+# Estado local do Wrangler/Miniflare (banco de desenvolvimento)
 /.wrangler/
-/.sites-runtime/
 
-# Workspace scaffolding and publication archives
-/.agents/
-/.codex/
-/outputs/
-/work/
 
 # OS metadata
 .DS_Store

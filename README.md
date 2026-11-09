@@ -88,6 +88,143 @@ O app roda como um Cloudflare Worker. Para publicar, crie um banco D1 na sua con
 As fontes DM Sans e Manrope vêm do Google Fonts, com fontes do sistema como alternativa.
 
 
+# Portaria Ágil · Banco de dados
+
+Banco SQLite do projeto, usado no Cloudflare D1. O arquivo [`schema.sql`](schema.sql) cria todas as tabelas: as que a aplicação web já usa e duas novas, preparadas para o leitor ESP32-CAM.
+
+> Este arquivo traz só o banco. A API que vai gravar nas tabelas novas (`devices` e `access_logs`) e o ajuste no `portaria_agil_leitor.ino` ainda precisam ser feitos.
+
+## Tabelas
+
+| Tabela | Situação | Para que serve |
+|---|---|---|
+| `users` | já usada | Contas de visitantes (`visitor`) e da portaria (`staff`), com senha em hash PBKDF2 |
+| `sessions` | já usada | Sessões de login, ligadas ao cookie `facamp_session` |
+| `visits` | já usada | Agendamentos, status, token do QR, entrada e saída |
+| `login_attempts` | já usada | Limite de tentativas de login por IP e usuário |
+| `devices` | **nova** | Leitores físicos (ESP32-CAM), cada um com a própria chave |
+| `access_logs` | **nova** | Histórico de cada leitura ou ação da portaria, inclusive as recusadas |
+
+```
+users ──< sessions
+  │
+  ├──< visits ──< access_logs >── devices
+  │                   │
+  └───────────────────┘ (operator_id: quem da portaria registrou)
+```
+
+### `visits`: ciclo de status
+
+```
+pending ──► approved ──► inside ──► finished
+   │            │
+   ├──► rejected│
+   └────────────┴──► cancelled
+```
+
+O cadastro feito na hora pela portaria já começa em `inside`.
+
+### `devices`
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | text | UUID |
+| `name` | text | ex.: "Portão principal" |
+| `location` | text | opcional |
+| `mode` | text | `entry`, `exit` ou `both` (padrão) |
+| `key_hash` | text | SHA-256 da chave do leitor, em hex. A chave em texto fica só no `segredos.h` |
+| `active` | integer | `1` ativo, `0` desativado |
+| `created_by` | text | usuário da portaria que cadastrou |
+| `created` | integer | ms desde 1970 |
+| `last_seen` | integer | última vez que o leitor falou com o servidor |
+
+### `access_logs`
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `id` | text | UUID |
+| `visit_id` | text | visita lida; nulo se o QR não existe |
+| `device_id` | text | leitor que leu; só para `source = 'reader'` |
+| `operator_id` | text | quem da portaria registrou; para `source = 'portaria'` |
+| `source` | text | `reader` (ESP32) ou `portaria` (site) |
+| `event` | text | `entry`, `exit` ou `denied` |
+| `reason` | text | obrigatório quando `event = 'denied'`: `not_found`, `not_approved`, `outside_window`, `already_used`, `device_inactive`, `invalid_mode` |
+| `created` | integer | ms desde 1970 |
+
+O token do QR não é gravado no log.
+
+## Regras garantidas pelo banco
+
+- `role`, `status`, `mode`, `source`, `event` e `reason` só aceitam os valores listados acima.
+- A saída prevista da visita precisa ser depois da chegada (`end_time > time`).
+- Toda recusa tem motivo, e entradas e saídas não têm motivo.
+- `username`, `qr_token` e `key_hash` são únicos.
+- Chaves estrangeiras: apagar um usuário apaga as sessões e visitas dele. Apagar um leitor ou uma visita mantém o log, com o campo correspondente vazio.
+
+## Convenções
+
+- `date` em `AAAA-MM-DD` e `time`/`end_time` em `HH:MM`, sempre no fuso America/Sao_Paulo.
+- Os outros instantes (`created`, `entered`, `exited`, `expires`, `last_seen`) são inteiros em milissegundos (`Date.now()`).
+- CPF e telefone ficam só com letras e números, sem máscara.
+
+## Como aplicar
+
+O script usa `IF NOT EXISTS` e pode rodar mais de uma vez. Num banco que já existe, ele só cria o que falta.
+
+Copie o `schema.sql` para `web/db/schema.sql` e rode, dentro de `web/`:
+
+```bash
+npm run build
+```
+
+```bash
+npm run db:migrate
+```
+
+Em produção:
+
+```bash
+npx wrangler d1 execute DB --remote --config dist/server/wrangler.json --file db/schema.sql
+```
+
+**Atenção:** num banco que já existe, o `IF NOT EXISTS` não altera tabelas antigas. As tabelas e os índices novos são criados, mas os `CHECK` e as chaves estrangeiras de `users`, `sessions` e `visits` só valem num banco criado do zero. Para o banco local, basta apagar a pasta `web/.wrangler/state` antes do `db:migrate`, o que também apaga os dados de teste.
+
+Ao trocar o SQL, atualize junto o `web/db/schema.ts` (Drizzle). As tabelas novas ficariam assim:
+
+```ts
+export const devices = sqliteTable('devices', { id: text('id').primaryKey(), name: text('name').notNull(), location: text('location'), mode: text('mode').notNull().default('both'), keyHash: text('key_hash').notNull().unique(), active: integer('active').notNull().default(1), createdBy: text('created_by'), created: integer('created').notNull(), lastSeen: integer('last_seen') });
+export const accessLogs = sqliteTable('access_logs', { id: text('id').primaryKey(), visitId: text('visit_id'), deviceId: text('device_id'), operatorId: text('operator_id'), source: text('source').notNull(), event: text('event').notNull(), reason: text('reason'), created: integer('created').notNull() });
+```
+
+## Consultas úteis
+
+Quem está no campus agora:
+
+```sql
+SELECT name, destination, host, entered FROM visits WHERE status = 'inside' ORDER BY entered;
+```
+
+Acessos de hoje por leitor:
+
+```sql
+SELECT d.name, l.event, COUNT(*) AS total
+FROM access_logs l LEFT JOIN devices d ON d.id = l.device_id
+WHERE l.created >= unixepoch('now', '-3 hours', 'start of day', '+3 hours') * 1000
+GROUP BY d.name, l.event;
+```
+
+Recusas mais comuns:
+
+```sql
+SELECT reason, COUNT(*) AS total FROM access_logs WHERE event = 'denied' GROUP BY reason ORDER BY total DESC;
+```
+
+## Testado
+
+- O script rodou duas vezes seguidas sem erro num banco D1 local novo.
+- Com esse banco, o teste da aplicação (`npm test`) passou nas 23 verificações.
+- As restrições novas recusaram o que deviam: `mode` inválido, chave repetida, recusa sem motivo, leitor inexistente e status de visita inválido.
+
 # Portaria Ágil — Leitor de QR Code (Parte Hardware -Embarcada)
 
 Protótipo de leitor para o cadastro de visitantes na portaria: o visitante apresenta um QR Code, o leitor valida e libera ou nega o acesso.

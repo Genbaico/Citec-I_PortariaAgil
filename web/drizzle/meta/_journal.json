@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1793037609696,
+      "tag": "0000_curious_next_avengers",
+      "breakpoints": true
+    }
+  ]
+}

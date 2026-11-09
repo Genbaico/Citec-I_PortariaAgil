@@ -48,3 +48,17 @@ A assinatura é um HMAC-SHA256 com um segredo compartilhado, o que permite ao le
 
 **Visualizador**
 Com `USAR_VISUALIZADOR true`, abra o IP mostrado no Monitor Serial para ver a imagem que a câmera está analisando.
+
+
+## Integrantes do Grupo
+
+| Nome | GitHub | Role principal |
+|---|---| --- |
+| Henrique Radi (Eng de Comp.)   | [@Genbaico](https://github.com/Genbaico) | Construção do Hardware e logica do embarcado | 
+| Rafael Rodrigues (Eng de Comp.) | [@RafaelRodrigues1003](https://github.com/RafaelRodrigues1003) | - |
+| Pedro Rovere (Eng de Comp.)    | [@RoverTape](https://github.com/RoverTape) | - |
+| Gionanni Waldeck (Eng de Comp.) | [@giovanniwf](https://github.com/Giovanniwf) | - |
+| Guilherme Prado (Eng de Prod.) | - | Construção da caixa fisica do prototipo |
+
+
+

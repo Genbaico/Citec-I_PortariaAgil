@@ -1,15 +1,14 @@
+-- Tabelas do banco D1. Rode com: npm run db:migrate
 CREATE TABLE `login_attempts` (
 	`key` text PRIMARY KEY NOT NULL,
 	`count` integer NOT NULL,
 	`until` integer NOT NULL
 );
---> statement-breakpoint
 CREATE TABLE `sessions` (
 	`token` text PRIMARY KEY NOT NULL,
 	`user_id` text NOT NULL,
 	`expires` integer NOT NULL
 );
---> statement-breakpoint
 CREATE TABLE `users` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
@@ -19,8 +18,7 @@ CREATE TABLE `users` (
 	`role` text NOT NULL,
 	`created` integer NOT NULL
 );
---> statement-breakpoint
-CREATE UNIQUE INDEX `users_username_unique` ON `users` (`username`);--> statement-breakpoint
+CREATE UNIQUE INDEX `users_username_unique` ON `users` (`username`);
 CREATE TABLE `visits` (
 	`id` text PRIMARY KEY NOT NULL,
 	`user_id` text NOT NULL,
@@ -39,5 +37,4 @@ CREATE TABLE `visits` (
 	`entered` integer,
 	`exited` integer
 );
---> statement-breakpoint
 CREATE UNIQUE INDEX `visits_qr_token_unique` ON `visits` (`qr_token`);

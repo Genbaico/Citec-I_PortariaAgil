@@ -54,7 +54,19 @@ Requer Node.js 22.13 ou mais recente.
 
 O login `portaria` é reservado: a conta é criada no primeiro login com a senha configurada e, se essa senha mudar, o próximo login com a senha nova atualiza a conta. O cadastro público sempre cria visitantes.
 
-Ao mudar o schema em `db/schema.ts`, gere uma nova migração com `npm run db:generate`.
+## Estrutura
+
+```
+app/page.tsx        telas do visitante e da portaria
+app/styles.css      estilos e animações
+app/api/[...path]/  API (login, visitas, QR, cadastro na hora)
+db/schema.ts        tabelas para o Drizzle ORM e conexão com o D1
+db/schema.sql       SQL que cria as tabelas (npm run db:migrate)
+worker/index.ts     entrada do Cloudflare Worker
+scripts/smoke.mjs   teste da API (npm test)
+```
+
+Ao mudar as tabelas, atualize juntos o `db/schema.ts` e o `db/schema.sql`.
 
 ## Verificação
 

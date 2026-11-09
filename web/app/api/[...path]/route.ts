@@ -1,6 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { getDb } from '@/db';
-import { users, sessions, visits, attempts } from '@/db/schema';
+import { getDb, users, sessions, visits, attempts } from '@/db/schema';
 import { eq, and, gt, desc } from 'drizzle-orm';
 export const dynamic = 'force-dynamic';
 const hex = (a: ArrayBuffer) => Array.from(new Uint8Array(a), b => b.toString(16).padStart(2,'0')).join('');

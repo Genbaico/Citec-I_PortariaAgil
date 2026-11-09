@@ -9,8 +9,8 @@ Protótipo de leitor para o cadastro de visitantes na portaria: o visitante apre
 **Componentes**
 - ESP32-CAM (AI-Thinker) com câmera OV2640
 - Conversor USB-TTL CH340 (HW-193), jumper S1 em 3V3
-- Display OLED I2C 0,91" (SSD1306, 128x32) — *em montagem*
-- LED verde e LED vermelho, com resistores de 220–330 Ω — *em montagem*
+- Display OLED I2C 0,91" (SSD1306, 128x32)
+- LED verde e LED vermelho, com resistores de 220–330 Ω
 
 **Ligações**
 - Conversor 5V → ESP 5V

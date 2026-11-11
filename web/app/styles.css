@@ -235,3 +235,6 @@ tbody tr:nth-child(n+6){animation-delay:.2s}
 /* ilustração da portaria (imagem) */
 img.campus-art{display:block;height:auto;filter:drop-shadow(0 24px 30px #00152466)}
 .banner-art img.campus-art{width:100%}
+
+/* rótulo de campo opcional */
+label .optional{font-weight:500;color:#9aa6a5}

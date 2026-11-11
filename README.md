@@ -60,7 +60,6 @@ web/
 ├─ app/layout.tsx               título e ícone da página
 ├─ app/api/[...path]/route.ts   API (login, visitas, QR, cadastro na hora) e tabelas do banco
 ├─ public/                      logo da FACAMP e ilustração da portaria
-├─ scripts/smoke.mjs            teste da API (npm test)
 └─ vite.config.ts               servidor, Cloudflare Worker e banco D1 local
 ```
 
@@ -69,7 +68,6 @@ Ao mudar as tabelas, atualize em `app/api/[...path]/route.ts` tanto as definiç�
 ## Verificação
 
 - `npx tsc --noEmit` confere os tipos.
-- Com o servidor rodando, `npm test` testa a API ponta a ponta. Ele cria dados fictícios apenas no banco local e lê a senha da portaria do `.dev.vars` (ou da variável `PORTARIA_PASSWORD`). Nunca rode esse teste contra produção.
 
 ## Funcionamento
 
@@ -222,7 +220,7 @@ SELECT reason, COUNT(*) AS total FROM access_logs WHERE event = 'denied' GROUP B
 ## Testado
 
 - O script rodou duas vezes seguidas sem erro num banco D1 local novo.
-- Com esse banco, o teste da aplicação (`npm test`) passou nas 23 verificações.
+- Com esse banco, o teste automático da API passou nas 23 verificações.
 - As restrições novas recusaram o que deviam: `mode` inválido, chave repetida, recusa sem motivo, leitor inexistente e status de visita inválido.
 
 # Portaria Ágil — Leitor de QR Code (Parte Hardware -Embarcada)

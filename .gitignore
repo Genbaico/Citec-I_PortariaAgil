@@ -1,1 +1,15 @@
 segredos.h
+
+# Aplicação web: dependências, builds e banco local
+web/node_modules/
+web/dist/
+web/.next/
+web/.vinext/
+web/.wrangler/
+web/next-env.d.ts
+*.tsbuildinfo
+*.log
+
+# Segredos locais da aplicação web
+.env*
+.dev.vars*

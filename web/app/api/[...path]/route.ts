@@ -1,7 +1,32 @@
 import { env } from 'cloudflare:workers';
-import { getDb, users, sessions, visits, attempts } from '@/db/schema';
+import { drizzle } from 'drizzle-orm/d1';
+import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
 import { eq, and, gt, desc } from 'drizzle-orm';
 export const dynamic = 'force-dynamic';
+
+// Tabelas do banco D1 (Drizzle ORM)
+const users = sqliteTable('users', { id: text('id').primaryKey(), name: text('name').notNull(), username: text('username').notNull().unique(), password: text('password').notNull(), salt: text('salt').notNull(), role: text('role').notNull(), created: integer('created').notNull() });
+const sessions = sqliteTable('sessions', { token: text('token').primaryKey(), userId: text('user_id').notNull(), expires: integer('expires').notNull() });
+const visits = sqliteTable('visits', { id: text('id').primaryKey(), userId: text('user_id').notNull(), name: text('name').notNull(), document: text('document').notNull(), phone: text('phone').notNull(), destination: text('destination').notNull(), host: text('host').notNull(), reason: text('reason').notNull(), date: text('date').notNull(), time: text('time').notNull(), endTime: text('end_time').notNull(), status: text('status').notNull(), qrToken: text('qr_token').notNull().unique(), created: integer('created').notNull(), entered: integer('entered'), exited: integer('exited') });
+const attempts = sqliteTable('login_attempts', { key: text('key').primaryKey(), count: integer('count').notNull(), until: integer('until').notNull() });
+
+// Cria as tabelas na primeira requisição, então não há migração para rodar à mão.
+const ddl = [
+ 'CREATE TABLE IF NOT EXISTS users (id text PRIMARY KEY NOT NULL, name text NOT NULL, username text NOT NULL, password text NOT NULL, salt text NOT NULL, role text NOT NULL, created integer NOT NULL)',
+ 'CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (username)',
+ 'CREATE TABLE IF NOT EXISTS sessions (token text PRIMARY KEY NOT NULL, user_id text NOT NULL, expires integer NOT NULL)',
+ 'CREATE TABLE IF NOT EXISTS visits (id text PRIMARY KEY NOT NULL, user_id text NOT NULL, name text NOT NULL, document text NOT NULL, phone text NOT NULL, destination text NOT NULL, host text NOT NULL, reason text NOT NULL, date text NOT NULL, time text NOT NULL, end_time text NOT NULL, status text NOT NULL, qr_token text NOT NULL, created integer NOT NULL, entered integer, exited integer)',
+ 'CREATE UNIQUE INDEX IF NOT EXISTS visits_qr_token_unique ON visits (qr_token)',
+ 'CREATE TABLE IF NOT EXISTS login_attempts (key text PRIMARY KEY NOT NULL, count integer NOT NULL, until integer NOT NULL)',
+];
+let ready: Promise<unknown> | null = null;
+async function getDb() {
+ const d1 = (env as { DB?: D1Database }).DB;
+ if (!d1) throw new Error('Banco D1 indisponível: configure o binding DB (veja vite.config.ts).');
+ ready ??= d1.batch(ddl.map(q => d1.prepare(q))).catch(e => { ready = null; throw e; });
+ await ready;
+ return drizzle(d1, { schema: { users, sessions, visits, attempts } });
+}
 const hex = (a: ArrayBuffer) => Array.from(new Uint8Array(a), b => b.toString(16).padStart(2,'0')).join('');
 async function hash(password: string, salt: string) { const key = await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']); return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},key,256)); }
 const publicUser = (u: any) => ({id:u.id,name:u.name,username:u.username,role:u.role});
@@ -10,7 +35,7 @@ const sessionCookie = (req:Request,token:string,age=604800) => `facamp_session=$
 async function handle(req: Request) {
  try {
   if(req.method!=='GET' && req.headers.get('origin') && req.headers.get('origin')!==new URL(req.url).origin) return reply({error:'Origem inválida.'},403);
-  const db=getDb(), path=new URL(req.url).pathname.replace('/api/','');
+  const db=await getDb(), path=new URL(req.url).pathname.replace('/api/','');
   const body:any=req.method==='GET'?{}:await req.json().catch(()=>({}));
   if(path==='auth/register'||path==='auth/login') {
    if(req.method!=='POST') return reply({error:'Método inválido.'},405);

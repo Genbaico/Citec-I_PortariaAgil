@@ -28,7 +28,7 @@ export default defineConfig(async () => {
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
         config: {
-          main: "./worker/index.ts",
+          main: "vinext/server/fetch-handler",
           compatibility_flags: ["nodejs_compat"],
           d1_databases: [
             {

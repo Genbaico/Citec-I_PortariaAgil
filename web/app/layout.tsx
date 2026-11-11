@@ -5,8 +5,8 @@ export const metadata: Metadata = {
   title: "FACAMP · Acesso ao campus",
   description: "Seu próximo encontro começa aqui. Agende sua visita à FACAMP e acompanhe seu acesso ao campus.",
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: "/facamp-logo.png",
+    shortcut: "/facamp-logo.png",
   },
 };
 

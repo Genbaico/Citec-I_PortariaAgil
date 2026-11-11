@@ -27,6 +27,8 @@ React 19 com [vinext](https://github.com/cloudflare/vinext) (Next.js sobre Vite)
 
 Requer Node.js 22.13 ou mais recente.
 
+Todos os comandos rodam dentro da pasta `web/`.
+
 1. Instale as dependências:
 
    ```bash
@@ -39,34 +41,30 @@ Requer Node.js 22.13 ou mais recente.
    PORTARIA_PASSWORD=sua-senha-aqui
    ```
 
-3. Crie as tabelas no banco local:
-
-   ```bash
-   npm run build
-   npm run db:migrate
-   ```
-
-4. Inicie o servidor de desenvolvimento e abra `http://127.0.0.1:5173`:
+3. Inicie o servidor de desenvolvimento e abra `http://127.0.0.1:5173`:
 
    ```bash
    npm run dev
    ```
+
+Não é preciso criar as tabelas à mão: na primeira requisição, a API cria as que faltam (`users`, `sessions`, `visits` e `login_attempts`).
 
 O login `portaria` é reservado: a conta é criada no primeiro login com a senha configurada e, se essa senha mudar, o próximo login com a senha nova atualiza a conta. O cadastro público sempre cria visitantes.
 
 ## Estrutura
 
 ```
-app/page.tsx        telas do visitante e da portaria
-app/styles.css      estilos e animações
-app/api/[...path]/  API (login, visitas, QR, cadastro na hora)
-db/schema.ts        tabelas para o Drizzle ORM e conexão com o D1
-db/schema.sql       SQL que cria as tabelas (npm run db:migrate)
-worker/index.ts     entrada do Cloudflare Worker
-scripts/smoke.mjs   teste da API (npm test)
+web/
+├─ app/page.tsx                 telas do visitante e da portaria
+├─ app/styles.css               estilos e animações
+├─ app/layout.tsx               título e ícone da página
+├─ app/api/[...path]/route.ts   API (login, visitas, QR, cadastro na hora) e tabelas do banco
+├─ public/                      logo da FACAMP e ilustração da portaria
+├─ scripts/smoke.mjs            teste da API (npm test)
+└─ vite.config.ts               servidor, Cloudflare Worker e banco D1 local
 ```
 
-Ao mudar as tabelas, atualize juntos o `db/schema.ts` e o `db/schema.sql`.
+Ao mudar as tabelas, atualize em `app/api/[...path]/route.ts` tanto as definições do Drizzle quanto a lista `ddl` com os `CREATE TABLE`.
 
 ## Verificação
 
@@ -90,7 +88,7 @@ As fontes DM Sans e Manrope vêm do Google Fonts, com fontes do sistema como alt
 
 # Portaria Ágil · Banco de dados
 
-Banco SQLite do projeto, usado no Cloudflare D1. O arquivo [`schema.sql`](schema.sql) cria todas as tabelas: as que a aplicação web já usa e duas novas, preparadas para o leitor ESP32-CAM.
+Banco SQLite do projeto, usado no Cloudflare D1. O arquivo [`bando de dados/schema.sql`](bando%20de%20dados/schema.sql) cria todas as tabelas: as que a aplicação web já usa e duas novas, preparadas para o leitor ESP32-CAM.
 
 > Este arquivo traz só o banco. A API que vai gravar nas tabelas novas (`devices` e `access_logs`) e o ajuste no `portaria_agil_leitor.ino` ainda precisam ser feitos.
 
@@ -171,29 +169,31 @@ O token do QR não é gravado no log.
 
 O script usa `IF NOT EXISTS` e pode rodar mais de uma vez. Num banco que já existe, ele só cria o que falta.
 
-Copie o `schema.sql` para `web/db/schema.sql` e rode, dentro de `web/`:
+A aplicação web já cria sozinha as quatro tabelas que usa (veja a lista `ddl` em `web/app/api/[...path]/route.ts`). Este script é necessário para as tabelas novas (`devices` e `access_logs`) e para as regras extras (`CHECK`, chaves estrangeiras e índices).
+
+Para aplicar no banco local, rode dentro de `web/` (o `build` gera a configuração que o Wrangler usa):
 
 ```bash
 npm run build
-```
-
-```bash
-npm run db:migrate
+npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file "../bando de dados/schema.sql"
 ```
 
 Em produção:
 
 ```bash
-npx wrangler d1 execute DB --remote --config dist/server/wrangler.json --file db/schema.sql
+npx wrangler d1 execute DB --remote --config dist/server/wrangler.json --file "../bando de dados/schema.sql"
 ```
 
-**Atenção:** num banco que já existe, o `IF NOT EXISTS` não altera tabelas antigas. As tabelas e os índices novos são criados, mas os `CHECK` e as chaves estrangeiras de `users`, `sessions` e `visits` só valem num banco criado do zero. Para o banco local, basta apagar a pasta `web/.wrangler/state` antes do `db:migrate`, o que também apaga os dados de teste.
+**Atenção:**
 
-Ao trocar o SQL, atualize junto o `web/db/schema.ts` (Drizzle). As tabelas novas ficariam assim:
+- A tabela `visits` deste script ainda não tem a coluna `host` (quem vai receber o visitante), que a aplicação web grava. Antes de usar o script num banco novo, adicione `host text NOT NULL` em `visits`. Sem ela, o agendamento falha.
+- Num banco que já existe, o `IF NOT EXISTS` não altera tabelas antigas. As tabelas e os índices novos são criados, mas os `CHECK` e as chaves estrangeiras de `users`, `sessions` e `visits` só valem num banco criado do zero. Para recriar o banco local, apague a pasta `web/.wrangler/state` (isso também apaga os dados de teste).
+
+Ao trocar o SQL, atualize junto as definições do Drizzle em `web/app/api/[...path]/route.ts`. As tabelas novas ficariam assim:
 
 ```ts
-export const devices = sqliteTable('devices', { id: text('id').primaryKey(), name: text('name').notNull(), location: text('location'), mode: text('mode').notNull().default('both'), keyHash: text('key_hash').notNull().unique(), active: integer('active').notNull().default(1), createdBy: text('created_by'), created: integer('created').notNull(), lastSeen: integer('last_seen') });
-export const accessLogs = sqliteTable('access_logs', { id: text('id').primaryKey(), visitId: text('visit_id'), deviceId: text('device_id'), operatorId: text('operator_id'), source: text('source').notNull(), event: text('event').notNull(), reason: text('reason'), created: integer('created').notNull() });
+const devices = sqliteTable('devices', { id: text('id').primaryKey(), name: text('name').notNull(), location: text('location'), mode: text('mode').notNull().default('both'), keyHash: text('key_hash').notNull().unique(), active: integer('active').notNull().default(1), createdBy: text('created_by'), created: integer('created').notNull(), lastSeen: integer('last_seen') });
+const accessLogs = sqliteTable('access_logs', { id: text('id').primaryKey(), visitId: text('visit_id'), deviceId: text('device_id'), operatorId: text('operator_id'), source: text('source').notNull(), event: text('event').notNull(), reason: text('reason'), created: integer('created').notNull() });
 ```
 
 ## Consultas úteis

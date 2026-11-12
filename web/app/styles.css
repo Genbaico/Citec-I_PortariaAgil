@@ -238,3 +238,50 @@ img.campus-art{display:block;height:auto;filter:drop-shadow(0 24px 30px #0015246
 
 /* rótulo de campo opcional */
 label .optional{font-weight:500;color:#9aa6a5}
+
+/* mapa do campus */
+.map-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start;animation:fadeUp .5s both}
+.map-list{padding:18px;display:flex;flex-direction:column;gap:16px;position:sticky;top:18px}
+.map-group{display:flex;flex-direction:column;gap:2px}
+.map-group>.eyebrow{margin:0 0 6px 8px}
+.map-item{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 8px;border-radius:10px;text-align:left;font-size:14px;font-weight:600;color:var(--text);transition:background .2s,transform .2s}
+.map-item:hover{background:#f2f6f7;transform:translateX(2px)}
+.map-item.active{background:#e6eff4;color:var(--navy);box-shadow:inset 3px 0 0 var(--navy)}
+.map-badges{display:flex;gap:4px;flex-wrap:wrap}
+.map-badge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;border-radius:13px;font:800 12px Manrope,sans-serif;color:#fff}
+.map-badge.adm{background:#0f4a75}.map-badge.est{background:#2e78a8}.map-badge.conv{background:#2f7d57}.map-badge.gate{background:#f2c15f;color:#072e4a}.map-badge.outro{background:#e1e6dc;color:#4a5e56}
+.map-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.map-banner{position:absolute;left:14px;top:14px;max-width:min(420px,calc(100% - 230px));display:flex;align-items:center;gap:12px;padding:10px 12px;background:#fffffff5;border-radius:14px;box-shadow:0 8px 24px #0a3a5c29;animation:dropIn .3s ease-out both}
+.map-banner>div{flex:1;display:flex;flex-direction:column;gap:2px}
+.map-banner strong{font-size:15px}
+.map-banner small{font-size:12px;color:#7d8b8a}
+.map-banner-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;flex:none}
+.map-banner.warn .map-banner-icon{background:#f2c15f;color:#072e4a}
+.map-card{position:relative;border-radius:22px;overflow:hidden;background:#e7eee1;box-shadow:0 1px 0 #0a3a5c0f,0 18px 40px #0a3a5c1a}
+.campus-map{display:block;width:100%;height:auto;font-family:Manrope,sans-serif;user-select:none}
+.map-tag{position:absolute;right:14px;top:14px;background:#fffffff0;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:600;color:#3d5a6c;box-shadow:0 4px 14px #0a3a5c1f}
+.map-legend{position:absolute;left:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;background:#fffffff0;border-radius:14px;padding:12px 14px;box-shadow:0 6px 18px #0a3a5c24;font-size:12px;font-weight:600;color:#0a3a5c}
+.map-legend>span:not(.eyebrow){display:flex;align-items:center;gap:8px}
+.map-swatch{width:12px;height:12px;border-radius:4px}
+.map-swatch.adm{background:#0f4a75}.map-swatch.est{background:#2e78a8}.map-swatch.conv{background:#2f7d57}.map-swatch.gate{background:#f2c15f}.map-swatch.outro{background:#e1e6dc;border:1.5px solid #c9d1c4}
+/* prédios: entram em sequência, sobem ao passar o mouse, os não escolhidos ficam esmaecidos */
+.bld{transform-box:fill-box;transform-origin:50% 100%;animation:bldIn .55s cubic-bezier(.2,.9,.3,1.25) both;transition:opacity .35s,transform .3s}
+.bld.pick{cursor:pointer}
+.bld.pick:hover,.bld.on{transform:translateY(-6px)}
+@keyframes bldIn{from{opacity:0;transform:translateY(-18px) scale(.92)}to{opacity:1;transform:none}}
+.mlabel,.mpill{transition:opacity .35s}
+.mlabel,.mpill{cursor:pointer}
+.mpill:hover rect{fill:#f2f6f7}
+.campus-map.has-sel .bld:not(.on),.campus-map.has-sel .mlabel:not(.on),.campus-map.has-sel .mpill:not(.on){opacity:.35}
+.map-ping{fill:none;stroke:#fff;stroke-width:4;transform-box:fill-box;transform-origin:center;animation:mapPing 1.6s ease-out infinite}
+@keyframes mapPing{from{transform:scale(1);opacity:.9}to{transform:scale(2.2);opacity:0}}
+/* rota: desenha a linha e depois os pontos caminham até o destino */
+.route-glow{fill:none;stroke:#f2c15f;stroke-width:18;stroke-linecap:round;stroke-linejoin:round;opacity:.55;stroke-dasharray:1;stroke-dashoffset:1;animation:routeDraw 1.1s .15s cubic-bezier(.65,0,.35,1) forwards}
+.route-dots{fill:none;stroke:#0a3a5c;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:.1 20;opacity:0;animation:fadeIn .3s 1.1s forwards,routeWalk 1s 1.1s linear infinite}
+@keyframes routeDraw{to{stroke-dashoffset:0}}
+@keyframes routeWalk{to{stroke-dashoffset:-20.1}}
+.route-start{fill:#0a3a5c;stroke:#fff;stroke-width:4}
+.route-end circle{fill:#e8643c;stroke:#fff;stroke-width:4;transform-box:fill-box;transform-origin:center;animation:checkPop .5s 1.2s cubic-bezier(.3,1.6,.5,1) both}
+.map-cta{width:100%;margin:-4px 0 14px}
+@media(max-width:900px){.map-layout{grid-template-columns:1fr}.map-list{position:static;flex-direction:row;overflow-x:auto;gap:18px;padding:14px}.map-group{min-width:200px}.map-legend{display:none}.map-banner{position:static;max-width:none;margin:10px;box-shadow:none;border:1px solid var(--border)}.map-card{display:flex;flex-direction:column-reverse}.map-tag{display:none}}
+@media(prefers-reduced-motion:reduce){.route-glow{stroke-dashoffset:0}.route-dots{opacity:1}}

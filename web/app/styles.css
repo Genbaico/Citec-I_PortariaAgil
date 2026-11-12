@@ -314,3 +314,66 @@ label .optional{font-weight:500;color:#9aa6a5}
 .bld.here{transform:translateY(-6px)}
 .campus-map.has-sel .bld.here{opacity:1}
 @media(max-width:900px){.map-list{flex-wrap:wrap}.map-trip{flex:1 1 100%;margin:0}.here-button{opacity:1}}
+
+/* botão de destaque "Ver meu QR code" */
+.qr-cta{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;width:100%;margin-top:18px;padding:16px 18px;border-radius:16px;text-align:left;color:#fff;background:linear-gradient(120deg,#033857 0%,#0b5a86 60%,#1c7bb0 100%);box-shadow:0 12px 28px #03385740;transition:transform .25s,box-shadow .25s}
+.qr-cta:hover{transform:translateY(-3px);box-shadow:0 18px 36px #03385759}
+.qr-cta:active{transform:translateY(0) scale(.99)}
+.qr-cta:after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff2e,transparent);transform:skewX(-20deg);animation:qrShine 3.2s ease-in-out infinite}
+@keyframes qrShine{0%,55%{left:-60%}100%{left:130%}}
+.qr-cta-icon{position:relative;display:grid;place-items:center;width:58px;height:58px;flex:none;border-radius:14px;background:#fff;color:#033857;box-shadow:0 0 0 0 #ffffff66;animation:qrPulse 2.4s ease-out infinite}
+.qr-cta-icon i{position:absolute;left:10px;right:10px;height:2px;border-radius:2px;background:#2f9a62;box-shadow:0 0 8px #2f9a62;animation:deskScan 2s ease-in-out infinite}
+@keyframes qrPulse{0%{box-shadow:0 0 0 0 #ffffff66}70%,100%{box-shadow:0 0 0 12px #ffffff00}}
+.qr-cta-text{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.qr-cta-text strong{font:800 20px Manrope,sans-serif;letter-spacing:-.3px}
+.qr-cta-text small{font-size:13px;opacity:.85}
+.qr-cta-go{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:#ffffff26;transition:transform .25s,background .25s}
+.qr-cta:hover .qr-cta-go{transform:translateX(4px);background:#ffffff40}
+.qr-cta.approved{background:linear-gradient(120deg,#033857 0%,#0b5a86 55%,#2f9a62 100%)}
+.qr-cta.approved .qr-cta-text small:before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#7fe0ae;box-shadow:0 0 0 0 #7fe0ae;animation:pulseDot 1.6s infinite;vertical-align:1px}
+@media(max-width:520px){.qr-cta{padding:14px;gap:12px}.qr-cta-icon{width:48px;height:48px}.qr-cta-text strong{font-size:17px}}
+@keyframes pulseDot{0%{box-shadow:0 0 0 0 #7fe0aecc}70%,100%{box-shadow:0 0 0 7px #7fe0ae00}}
+
+/* foto do rosto */
+.photo-picker{display:flex;flex-direction:column;gap:8px}
+.photo-label{font-size:12px;font-weight:600}
+.photo-row{display:flex;align-items:center;gap:16px}
+.photo-preview{position:relative;flex:none;display:grid;place-items:center;width:88px;height:88px;border-radius:50%;overflow:hidden;background:#eef2f1;color:#9aa6a5;border:2px dashed #c9d4d2;transition:border-color .3s,box-shadow .3s}
+.photo-preview.has{border:3px solid #fff;box-shadow:0 0 0 2px var(--navy),0 6px 16px #0338572e}
+.photo-preview.live{border:3px solid #2f9a62;box-shadow:0 0 0 4px #2f9a6233}
+.photo-preview img,.photo-preview video{width:100%;height:100%;object-fit:cover}
+.photo-preview video{transform:scaleX(-1)}
+.photo-preview img{animation:checkPop .4s cubic-bezier(.3,1.5,.5,1) both}
+.photo-actions{display:flex;flex-wrap:wrap;gap:8px}
+.photo-actions .button{min-height:38px;padding:8px 12px;font-size:12px;gap:7px}
+.photo-hint{font-size:11.5px;color:#7d8b8a;line-height:1.5}
+.photo-err{font-size:12px;color:#c0392b}
+.avatar.has-photo{padding:0;overflow:hidden;background:#dfe7ea}
+.avatar.has-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar-button{position:relative;flex:none;border-radius:50%;padding:0}
+.avatar-button i{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#fff;color:var(--navy);box-shadow:0 2px 6px #0003;transition:transform .2s}
+.avatar-button:hover i{transform:scale(1.15)}
+.pass-avatar{width:56px!important;height:56px!important;border:3px solid #fff;box-shadow:0 0 0 2px #2f9a62}
+.pass-person:has(.pass-avatar){gap:10px}
+/* foto em destaque para a portaria conferir o rosto */
+.face-photo{flex:none;display:grid;place-items:center;width:112px;height:112px;border-radius:20px;overflow:hidden;background:#eef2f1;color:#9aa6a5;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--navy),0 10px 24px #03385733;animation:checkPop .45s cubic-bezier(.3,1.5,.5,1) both}
+.face-photo img{width:100%;height:100%;object-fit:cover}
+.face-photo.empty{box-shadow:0 0 0 2px #dfe5e4;align-content:center;gap:4px}
+.face-photo.empty small{font-size:11px;font-weight:600}
+.check-head{display:flex;align-items:center;gap:18px;margin-bottom:6px}
+.check-head h2{margin:6px 0 8px}
+.check-tip{display:block;margin-top:8px;font-size:12px;color:#7d8b8a}
+.person-modal>.face-photo{margin-bottom:12px}
+.verify-face{position:relative;margin-bottom:6px}
+.verify-face .face-photo{width:132px;height:132px}
+.verify-face .verify-icon{position:absolute;right:-10px;bottom:-10px;width:44px;height:44px;box-shadow:0 0 0 5px #fff}
+.photo-modal .photo-picker{margin:18px 0 6px}
+.photo-modal .photo-preview{width:120px;height:120px}
+/* histórico: filtro por dia */
+.day-filter{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:12px;background:#eef1ef}
+.day-filter>button,.day-filter>label{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:600;color:#6c7a79;flex-direction:row;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.day-filter>button:hover,.day-filter>label:hover{color:var(--navy)}
+.day-filter>.active{background:#fff;color:var(--navy);box-shadow:0 2px 8px #0338571a}
+.day-filter input{width:auto;height:30px;padding:0 4px;border:0;background:transparent;font-size:13px;font-weight:600;color:inherit;box-shadow:none!important}
+.table-toolbar:has(.day-filter){flex-wrap:wrap}
+@media(max-width:520px){.check-head{flex-direction:column;align-items:flex-start}.photo-row{flex-direction:column;align-items:flex-start}.day-filter{width:100%;overflow-x:auto}}

@@ -3,7 +3,7 @@ import vinext from "vinext";
 import { defineConfig } from "vite";
 
 // Id fixo do banco D1 local (simulado pelo Miniflare): mantém os dados salvos em .wrangler/state.
-const LOCAL_DATABASE_ID = "00000000-0000-4000-8000-000000000000";
+const LOCAL_DATABASE_ID = "e44dedfd-038f-471c-9bae-2760b0e861d5";
 
 const wranglerDefaults = {
   CLOUDFLARE_CF_FETCH_ENABLED: "false",

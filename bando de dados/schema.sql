@@ -2,6 +2,7 @@
 -- Portaria Ágil · Banco de dados (Cloudflare D1 / SQLite)
 -- =====================================================================
 -- Pode ser executado mais de uma vez: tudo usa IF NOT EXISTS.
+-- Banco já existente (criado pelo route.ts antigo)? Rode migracao_001.sql, não este arquivo.
 -- Datas e horas das visitas ficam em texto (fuso America/Sao_Paulo);
 -- os demais instantes são inteiros em milissegundos desde 1970 (Date.now()).
 --
@@ -23,7 +24,8 @@ CREATE TABLE IF NOT EXISTS `users` (
 	`password` text NOT NULL,                         -- hash PBKDF2-SHA256 em hex
 	`salt`     text NOT NULL,
 	`role`     text NOT NULL CHECK (`role` IN ('visitor', 'staff')),
-	`created`  integer NOT NULL
+	`created`  integer NOT NULL,
+	`photo`    text                                   -- foto do rosto (data URL, até ~300 KB) conferida pela portaria
 );
 CREATE UNIQUE INDEX IF NOT EXISTS `users_username_unique` ON `users` (`username`);
 
@@ -52,6 +54,7 @@ CREATE TABLE IF NOT EXISTS `visits` (
 	`document`    text NOT NULL,                      -- CPF ou documento, só letras e números
 	`phone`       text NOT NULL,                      -- só dígitos
 	`destination` text NOT NULL,
+	`host`        text NOT NULL DEFAULT '',            -- quem vai receber o visitante (opcional no formulário)
 	`reason`      text NOT NULL,
 	`date`        text NOT NULL,                      -- AAAA-MM-DD
 	`time`        text NOT NULL,                      -- HH:MM (chegada)
@@ -61,6 +64,7 @@ CREATE TABLE IF NOT EXISTS `visits` (
 	`created`     integer NOT NULL,
 	`entered`     integer,                            -- instante da entrada
 	`exited`      integer,                            -- instante da saída
+	`photo`       text,                               -- foto tirada no cadastro na hora (se houver)
 	CHECK (`end_time` > `time`)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS `visits_qr_token_unique` ON `visits` (`qr_token`);

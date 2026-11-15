@@ -13,3 +13,7 @@ web/next-env.d.ts
 # Segredos locais da aplicação web
 .env*
 .dev.vars*
+
+secrets.h
+cookie.txt
+

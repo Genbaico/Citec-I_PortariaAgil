@@ -170,7 +170,17 @@ async function handle(req: Request) {
    else if(staff&&action==='reject'&&v.status==='pending')update={status:'rejected'};
    else if(staff&&action==='enter'&&v.status==='approved'&&Date.now()>=start&&Date.now()<end)update={status:'inside',entered:Date.now()};
    else if(staff&&action==='exit'&&v.status==='inside')update={status:'finished',exited:Date.now()};
-   else return reply({error:'Essa ação não está disponível para a visita ou para o horário atual.'},403);
+   else {
+    // diz o motivo real da recusa, em vez de uma mensagem genérica
+    const now=Date.now(),nomes:Record<string,string>={pending:'aguardando liberação',approved:'liberada',inside:'dentro do campus',finished:'finalizada',rejected:'recusada',cancelled:'cancelada'};
+    let msg='Essa ação não está disponível para esta visita.';
+    if(!staff&&action!=='cancel')msg='Apenas a portaria pode fazer isso.';
+    else if(action==='approve'||action==='reject')msg=v.status!=='pending'?`Esta visita já está ${nomes[v.status]||v.status}. Atualize a lista.`:end<=now?'O horário dessa visita já passou.':msg;
+    else if(action==='enter')msg=v.status==='inside'?'Esta pessoa já está dentro do campus.':v.status!=='approved'?`A visita está ${nomes[v.status]||v.status}; libere o acesso antes de registrar a entrada.`:now<start?`Ainda é cedo: a entrada é liberada a partir das ${v.time}.`:'O horário dessa visita já passou.';
+    else if(action==='exit')msg=v.status==='inside'?msg:'Esta visita não está dentro do campus.';
+    else if(action==='cancel')msg=!own?'Só quem agendou pode cancelar.':'Esta visita não pode mais ser cancelada.';
+    return reply({error:msg},403);
+   }
    const changed=await db.update(visits).set(update).where(and(eq(visits.id,v.id),eq(visits.status,v.status))).returning({id:visits.id});if(!changed.length)return reply({error:'A visita foi atualizada por outra pessoa. Atualize a lista.'},409);
    if(action==='enter'||action==='exit')await db.insert(accessLogs).values({id:crypto.randomUUID(),visitId:v.id,deviceId:null,operatorId:user.id,source:'portaria',event:action==='enter'?'entry':'exit',reason:null,created:Date.now()});
    return reply({ok:true});

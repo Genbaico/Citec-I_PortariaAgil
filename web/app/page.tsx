@@ -4,7 +4,8 @@ import { ArrowUpRight, ArrowRight, ArrowLeft, Plus, X, Check, CheckCheck, Chevro
 import QRCode from 'qrcode';
 type Person={id:string;name:string;username:string;role:string;hasPhoto?:boolean};
 type Visit={id:string;userId:string;name:string;document:string;phone:string;destination:string;host:string;reason:string;date:string;time:string;endTime:string;status:string;qrToken:string;created:number;entered:number|null;exited:number|null;hasPhoto?:boolean;photo?:string};
-const places=['Lab. de Robótica','Secretaria','Incubadora','Sala 12','Auditório','Biblioteca'];
+// destinos = locais do mapa do campus (exceto as portarias)
+const places=['Administração','Diretoria','Professores','Coordenadores','Salas de aula','Computação','Ateliê de Design','Maker','Biblioteca','Auditório','Centro Acadêmico','Restaurante'];
 const reasons=['Reunião','Visita acadêmica','Evento','Entrega de documentos','Outros'];
 const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const dateLabel=(d:string)=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','');
@@ -92,7 +93,7 @@ function mapRoute(from?:MapPlace,to?:MapPlace){
  return [from.door,...path,to.door].filter((p,i,all)=>i===0||mapDist(p,all[i-1])>1).map(p=>p.map(Math.round));
 }
 // destino da visita → local no mapa (destinos sem prédio no mapa ficam de fora)
-const destToPlace:Record<string,string>={'Secretaria':'adm','Auditório':'aud','Biblioteca':'bib','Lab. de Robótica':'comp','Sala 12':'salas'};
+const destToPlace:Record<string,string>=Object.fromEntries(mapPlaces.map(p=>[p.label,p.id]));
 function MapBadge({kind,text}:{kind:MapKind;text:string}){return <span className={'map-badge '+kind}>{text}</span>}
 function CampusMap({sel,from,onPick}:{sel:string;from:string;onPick:(id:string)=>void}){
  const place=mapPlaces.find(p=>p.id===sel),origin=mapPlaces.find(p=>p.id===from),on=new Set(place?.nums||[]),here=new Set(origin?.nums||[]),route=mapRoute(origin,place);

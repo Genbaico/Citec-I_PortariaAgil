@@ -47,6 +47,8 @@ const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', ne
 const span = (v: { date: string; time: string; endTime: string }) => ({ start: Date.parse(`${v.date}T${v.time}:00-03:00`), end: Date.parse(`${v.date}T${v.endTime}:00-03:00`) });
 // Token do QR: 32 caracteres hex (128 bits). Curto o bastante para o ESP32-CAM ler fácil.
 const tokenId = () => crypto.randomUUID().replace(/-/g, '');
+// Destinos válidos: os mesmos locais do mapa do campus (mantenha igual à lista `places` do page.tsx)
+const allowed = ['Administração','Diretoria','Professores','Coordenadores','Salas de aula','Computação','Ateliê de Design','Maker','Biblioteca','Auditório','Centro Acadêmico','Restaurante'];
 type Mode = 'entry' | 'exit' | 'both';
 // Decide o que o leitor faz com a visita. Entrada: aprovada e dentro da janela. Saída: quem está dentro.
 function decide(v: { status: string; date: string; time: string; endTime: string }, mode: Mode, now: number): { event: 'entry' | 'exit' } | { event: 'denied'; reason: string } {
@@ -137,7 +139,6 @@ async function handle(req: Request) {
   }
   if(path==='visits'&&req.method==='GET'){const {photo:_ph,...cols}=getTableColumns(visits),sel={...cols,ownPhoto:sql<number>`(${visits.photo} IS NOT NULL)`},rows=user.role==='staff'?await db.select(sel).from(visits).orderBy(desc(visits.created)).limit(1000):await db.select(sel).from(visits).where(eq(visits.userId,user.id)).orderBy(desc(visits.created));const withPhoto=new Set((await db.select({id:users.id}).from(users).where(isNotNull(users.photo))).map(u=>u.id));return reply({visits:rows.map(({ownPhoto,...v})=>({...v,qrToken:user.role==='staff'?'':v.qrToken,hasPhoto:!!ownPhoto||withPhoto.has(v.userId)}))});}
   if(path==='visits'&&req.method==='POST'){
-   const allowed=['Lab. de Robótica','Secretaria','Incubadora','Sala 12','Auditório','Biblioteca'];
    const name=String(body.name||'').trim(),document=String(body.document||'').replace(/\W/g,''),phone=String(body.phone||'').replace(/\D/g,''),host=String(body.host||'').trim(),reason=String(body.reason||'');
    if(name.length<3||name.length>100||document.length<5||document.length>20||phone.length<10||phone.length>13||(host.length>0&&host.length<3)||host.length>100||!allowed.includes(body.destination)||!['Reunião','Visita acadêmica','Evento','Entrega de documentos','Outros'].includes(reason)||!/^\d{4}-\d{2}-\d{2}$/.test(body.date)||!/^\d{2}:\d{2}$/.test(body.time)||!/^\d{2}:\d{2}$/.test(body.endTime)||body.endTime<=body.time||!body.consent)return reply({error:'Confira os dados, os horários e a autorização de acesso.'},400);
    if(!user.photo)return reply({error:'Adicione sua foto de perfil antes de agendar. A portaria confere seu rosto na chegada.'},400);
@@ -147,7 +148,6 @@ async function handle(req: Request) {
   }
   if(path==='visits/walkin'&&req.method==='POST'&&user.role==='staff'){
    // Cadastro feito pela portaria na chegada: a visita já nasce liberada e com a entrada registrada.
-   const allowed=['Lab. de Robótica','Secretaria','Incubadora','Sala 12','Auditório','Biblioteca'];
    const name=String(body.name||'').trim(),document=String(body.document||'').replace(/\W/g,''),phone=String(body.phone||'').replace(/\D/g,''),host=String(body.host||'').trim(),reason=String(body.reason||'');
    const sp=(o:Intl.DateTimeFormatOptions,l='en-CA')=>new Intl.DateTimeFormat(l,{timeZone:'America/Sao_Paulo',...o}).format(new Date());
    const date=sp({year:'numeric',month:'2-digit',day:'2-digit'}),time=sp({hour:'2-digit',minute:'2-digit',hourCycle:'h23'},'en-GB');

@@ -49,6 +49,10 @@ const span = (v: { date: string; time: string; endTime: string }) => ({ start: D
 const tokenId = () => crypto.randomUUID().replace(/-/g, '');
 // Destinos válidos: os mesmos locais do mapa do campus (mantenha igual à lista `places` do page.tsx)
 const allowed = ['Administração','Diretoria','Professores','Coordenadores','Salas de aula','Computação','Ateliê de Design','Maker','Biblioteca','Auditório','Centro Acadêmico','Restaurante'];
+// Motivos aceitos (mantenha igual a `reasons` + `autoReason` do page.tsx). Restaurante e Auditório recebem o motivo automaticamente.
+const reasonsOk = ['Reunião','Visita acadêmica','Evento','Entrega de documentos','Outros','Refeição'];
+// O campus fecha às 23h: é o fim padrão de toda visita.
+const CLOSE = '23:00';
 type Mode = 'entry' | 'exit' | 'both';
 // Decide o que o leitor faz com a visita. Entrada: aprovada e dentro da janela. Saída: quem está dentro.
 function decide(v: { status: string; date: string; time: string; endTime: string }, mode: Mode, now: number): { event: 'entry' | 'exit' } | { event: 'denied'; reason: string } {
@@ -139,8 +143,10 @@ async function handle(req: Request) {
   }
   if(path==='visits'&&req.method==='GET'){const {photo:_ph,...cols}=getTableColumns(visits),sel={...cols,ownPhoto:sql<number>`(${visits.photo} IS NOT NULL)`},rows=user.role==='staff'?await db.select(sel).from(visits).orderBy(desc(visits.created)).limit(1000):await db.select(sel).from(visits).where(eq(visits.userId,user.id)).orderBy(desc(visits.created));const withPhoto=new Set((await db.select({id:users.id}).from(users).where(isNotNull(users.photo))).map(u=>u.id));return reply({visits:rows.map(({ownPhoto,...v})=>({...v,qrToken:user.role==='staff'?'':v.qrToken,hasPhoto:!!ownPhoto||withPhoto.has(v.userId)}))});}
   if(path==='visits'&&req.method==='POST'){
+   body.endTime=/^\d{2}:\d{2}$/.test(body.endTime)?body.endTime:CLOSE;
+   if(/^\d{2}:\d{2}$/.test(body.time)&&body.time>=body.endTime)return reply({error:'O campus fecha às 23h. Escolha um horário de chegada até 22:59.'},400);
    const name=String(body.name||'').trim(),document=String(body.document||'').replace(/\W/g,''),phone=String(body.phone||'').replace(/\D/g,''),host=String(body.host||'').trim(),reason=String(body.reason||'');
-   if(name.length<3||name.length>100||document.length<5||document.length>20||phone.length<10||phone.length>13||(host.length>0&&host.length<3)||host.length>100||!allowed.includes(body.destination)||!['Reunião','Visita acadêmica','Evento','Entrega de documentos','Outros'].includes(reason)||!/^\d{4}-\d{2}-\d{2}$/.test(body.date)||!/^\d{2}:\d{2}$/.test(body.time)||!/^\d{2}:\d{2}$/.test(body.endTime)||body.endTime<=body.time||!body.consent)return reply({error:'Confira os dados, os horários e a autorização de acesso.'},400);
+   if(name.length<3||name.length>100||document.length<5||document.length>20||phone.length<10||phone.length>13||(host.length>0&&host.length<3)||host.length>100||!allowed.includes(body.destination)||!reasonsOk.includes(reason)||!/^\d{4}-\d{2}-\d{2}$/.test(body.date)||!/^\d{2}:\d{2}$/.test(body.time)||!/^\d{2}:\d{2}$/.test(body.endTime)||body.endTime<=body.time||!body.consent)return reply({error:'Confira os dados, os horários e a autorização de acesso.'},400);
    if(!user.photo)return reply({error:'Adicione sua foto de perfil antes de agendar. A portaria confere seu rosto na chegada.'},400);
    const {start,end}=span(body);
    if(!Number.isFinite(start)||!Number.isFinite(end)||start<Date.now()-60000||end<=start||start>Date.now()+31536000000)return reply({error:'Escolha uma data e horário futuros, em até um ano.'},400);
@@ -151,13 +157,14 @@ async function handle(req: Request) {
    const name=String(body.name||'').trim(),document=String(body.document||'').replace(/\W/g,''),phone=String(body.phone||'').replace(/\D/g,''),host=String(body.host||'').trim(),reason=String(body.reason||'');
    const sp=(o:Intl.DateTimeFormatOptions,l='en-CA')=>new Intl.DateTimeFormat(l,{timeZone:'America/Sao_Paulo',...o}).format(new Date());
    const date=sp({year:'numeric',month:'2-digit',day:'2-digit'}),time=sp({hour:'2-digit',minute:'2-digit',hourCycle:'h23'},'en-GB');
-   if(name.length<3||name.length>100||document.length<5||document.length>20||phone.length<10||phone.length>13||(host.length>0&&host.length<3)||host.length>100||!allowed.includes(body.destination)||!['Reunião','Visita acadêmica','Evento','Entrega de documentos','Outros'].includes(reason))return reply({error:'Confira nome, documento, telefone e destino.'},400);
-   if(!/^\d{2}:\d{2}$/.test(body.endTime)||body.endTime<=time)return reply({error:'A saída prevista precisa ser depois do horário atual.'},400);
+   if(name.length<3||name.length>100||document.length<5||document.length>20||phone.length<10||phone.length>13||(host.length>0&&host.length<3)||host.length>100||!allowed.includes(body.destination)||!reasonsOk.includes(reason))return reply({error:'Confira nome, documento, telefone e destino.'},400);
+   const endTime=/^\d{2}:\d{2}$/.test(body.endTime)?body.endTime:CLOSE;
+   if(endTime<=time)return reply({error:'O campus já fechou (23h). Não é possível registrar a entrada agora.'},400);
    if(body.photo&&!validPhoto(body.photo))return reply({error:'Foto inválida. Tire a foto de novo.'},400);
    // sem foto nova, reaproveita a da última visita da mesma pessoa (pelo documento) ou a do perfil dela
    let photo:string|null=body.photo||null;
    if(!photo){const prev=await db.select({photo:visits.photo,userId:visits.userId}).from(visits).where(eq(visits.document,document)).orderBy(desc(visits.created)).limit(10);photo=prev.find(p=>p.photo)?.photo||null;for(const p of prev){if(photo)break;const [o]=await db.select({photo:users.photo}).from(users).where(eq(users.id,p.userId));photo=o?.photo||null}}
-   const visit={id:crypto.randomUUID(),userId:user.id,name,document,phone,host,reason,destination:body.destination,date,time,endTime:body.endTime,status:'inside',qrToken:tokenId(),created:Date.now(),entered:Date.now(),exited:null,photo};
+   const visit={id:crypto.randomUUID(),userId:user.id,name,document,phone,host,reason,destination:body.destination,date,time,endTime,status:'inside',qrToken:tokenId(),created:Date.now(),entered:Date.now(),exited:null,photo};
    await db.insert(visits).values(visit);await db.insert(accessLogs).values({id:crypto.randomUUID(),visitId:visit.id,deviceId:null,operatorId:user.id,source:'portaria',event:'entry',reason:null,created:visit.entered});const {photo:_p,...saved}=visit;return reply({visit:{...saved,qrToken:'',hasPhoto:!!_p}},201);
   }
   if(path==='visits/action'&&req.method==='POST'){
@@ -186,7 +193,7 @@ async function handle(req: Request) {
    return reply({ok:true});
   }
   if(path==='visits/verify'&&req.method==='POST'&&user.role==='staff'){
-   const value=String(body.token||'').trim().replace(/^FACAMP:/,'');const [v]=await db.select().from(visits).where(eq(visits.qrToken,value));
+   const value=String(body.token||'').trim().replace(/^FACAMP:/,'').replace(/\s+/g,'');const [v]=await db.select().from(visits).where(eq(visits.qrToken,value));
    if(!v)return reply({error:'QR code não encontrado.'},404);
    const now=Date.now(),{start,end}=span(v);
    const {photo,...rest}=v,[owner]=await db.select({photo:users.photo}).from(users).where(eq(users.id,v.userId));

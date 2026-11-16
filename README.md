@@ -6,8 +6,10 @@ Portal de acesso ao campus da FACAMP: visitantes criam conta, agendam a visita e
 
 **Visitante**
 - Cadastro e login com usuário e senha (hash PBKDF2 com salt, sessão em cookie HttpOnly e limite de tentativas).
-- Agendamento em duas etapas, com máscara de CPF e telefone.
-- Passe com QR code, que pode ser baixado, impresso ou copiado, e cancelamento da visita.
+- Agendamento em duas etapas, com máscara de CPF e telefone. A partir da segunda visita, CPF/RG e telefone vêm preenchidos com os da última visita, e o agendamento já abre na escolha do destino.
+- Escolha do destino, do motivo, do dia e do horário por toques. Restaurante e Auditório aparecem primeiro e não pedem motivo (ficam como “Refeição” e “Evento”).
+- Toda visita vale até as 23h, quando o campus fecha; não há campo de saída prevista.
+- Passe com QR code, que pode ser salvo como imagem JPEG (no celular abre o compartilhar, para salvar na galeria), impresso ou salvo em PDF, copiado ou baixado só o QR, e cancelamento da visita.
 
 **Portaria**
 - Botão grande para ler o QR code pela câmera.

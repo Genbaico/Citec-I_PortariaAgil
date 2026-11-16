@@ -674,3 +674,75 @@ input[type=date],input[type=time]{min-width:0}
 
 /* telas muito largas: conteúdo não estica demais */
 @media(min-width:2000px){.main-content{max-width:1680px}}
+
+/* ==========================================================================
+   Agendamento: "Sobre o encontro" por toques, dados salvos e passe em imagem
+   ========================================================================== */
+.who-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#f4f7f8;border:1px solid var(--border)}
+.who-card>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.who-card .eyebrow{font-size:9px!important}
+.who-card strong{font:700 15px Manrope,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who-card small{font-size:12px;color:#7d8b8a}
+.who-card .text-link{font-size:13px;flex:none;padding:8px 4px}
+.prefill-note{display:flex;align-items:center;gap:7px;font-size:12px;color:#5d7380;background:#eef4f7;border-radius:10px;padding:10px 12px;line-height:1.5}
+.prefill-note svg{flex:none;color:var(--navy)}
+.vd-block{display:flex;flex-direction:column;gap:10px;padding-top:16px;border-top:1px solid #edf0eb}
+.vd-title{display:flex;align-items:center;flex-wrap:wrap;gap:9px;font-size:15px;font-weight:750;letter-spacing:-.2px;color:var(--text)}
+.vd-title>i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font:800 12px Manrope,sans-serif;font-style:normal;flex:none}
+.vd-title>small{margin-left:auto;font:500 12px 'DM Sans',sans-serif;color:#8a9796}
+.vd-sub{font-size:12px;font-weight:600;color:#7d8b8a;margin-top:4px}
+.dest-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dest-more{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.dest-card{position:relative;display:flex;align-items:center;gap:11px;min-width:0;padding:10px 12px;border:1.5px solid var(--border);border-radius:13px;background:#fff;text-align:left;transition:border-color .2s,background .2s,box-shadow .2s,transform .2s}
+.dest-card:hover{border-color:#b9cbd4;background:#fafcfc}
+.dest-card[aria-checked=true]{border-color:var(--navy);background:#f1f6f9;box-shadow:0 0 0 3px #0338571a}
+.dest-card.big{padding:16px 14px;border-radius:16px}
+.dest-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;background:#eef3f6;color:var(--navy);transition:background .2s,color .2s}
+.dest-card.big .dest-icon{width:46px;height:46px;border-radius:13px}
+.dest-card[aria-checked=true] .dest-icon{background:var(--navy);color:#fff}
+.dest-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dest-text strong{font-size:13px;font-weight:700;color:var(--text);line-height:1.3;overflow-wrap:anywhere}
+.dest-card.big .dest-text strong{font:750 16px Manrope,sans-serif}
+.dest-text small{font-size:11px;color:#8a9796;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dest-hot{position:absolute;top:-9px;left:12px;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:#fff4dc;color:#a8701a;font-size:10px;font-weight:700;border:1px solid #f3dfb3}
+.dest-check{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;animation:checkPop .3s cubic-bezier(.3,1.6,.5,1) both}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--border);background:#fff;font-size:13px;font-weight:600;color:#4d6270;transition:background .2s,border-color .2s,color .2s}
+.chip:hover{border-color:#b9cbd4}
+.chip[aria-checked=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip-sub{font-weight:500;opacity:.7;font-size:12px}
+.vd-inline{flex-direction:row;align-items:center;gap:12px;font-size:13px;color:#5d7380}
+.vd-inline input{max-width:200px;height:42px}
+.vd-host{font-size:12px;margin-top:4px}
+.vd-host input{height:44px}
+.auto-reason{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:#eaf6ee;color:#2f7d57;font-size:13px;line-height:1.5;animation:fadeUp .3s both}
+.auto-reason svg{flex:none}
+.auto-reason.warn{background:#fbf3df;color:#8a6516}
+.auto-reason.small{padding:0 12px;min-height:45px;align-self:end;font-weight:600}
+.vd-summary{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:linear-gradient(120deg,#033857,#0b5a86);color:#fff;animation:fadeUp .35s both}
+.vd-summary>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vd-summary strong{font:750 15px Manrope,sans-serif}
+.vd-summary small{font-size:12px;opacity:.8}
+.vd-summary-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#ffffff1f;flex:none}
+/* passe: "Salvar como imagem" em destaque, depois só o QR, copiar e imprimir/PDF */
+.pass-actions .button{flex:1 1 calc(33% - 8px);min-width:0}
+.pass-actions .button.pass-save{flex-basis:100%}
+.pass-actions .button:last-child{flex-basis:calc(33% - 8px)}
+@media(hover:none){.dest-card:hover,.chip:hover{border-color:var(--border);background:#fff}.dest-card[aria-checked=true]:hover{border-color:var(--navy);background:#f1f6f9}.chip[aria-checked=true]:hover{border-color:var(--navy);background:var(--navy)}}
+@media(max-width:760px){
+ .dest-card.big{padding:14px 12px}
+ .dest-card.big .dest-icon{width:40px;height:40px}
+ .chip{min-height:44px;font-size:14px}
+ .vd-title>small{margin-left:33px;flex-basis:100%}
+}
+@media(max-width:480px){
+ .dest-top{gap:8px}
+ .dest-card.big{flex-direction:column;align-items:flex-start;gap:8px;padding:18px 12px 12px}
+ .dest-card.big .dest-text small{white-space:normal}
+ .dest-more{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dest-more .dest-text small{display:none}
+ .vd-inline{flex-direction:column;align-items:stretch;gap:6px}
+ .vd-inline input{max-width:none}
+ .pass-actions .button:not(.pass-save){flex:1 1 calc(50% - 8px)}
+ .pass-actions .button:last-child{flex-basis:100%}
+}

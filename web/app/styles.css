@@ -713,8 +713,6 @@ input[type=date],input[type=time]{min-width:0}
 .chip-sub{font-weight:500;opacity:.7;font-size:12px}
 .vd-inline{flex-direction:row;align-items:center;gap:12px;font-size:13px;color:#5d7380}
 .vd-inline input{max-width:200px;height:42px}
-.vd-host{font-size:12px;margin-top:4px}
-.vd-host input{height:44px}
 .auto-reason{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:#eaf6ee;color:#2f7d57;font-size:13px;line-height:1.5;animation:fadeUp .3s both}
 .auto-reason svg{flex:none}
 .auto-reason.warn{background:#fbf3df;color:#8a6516}

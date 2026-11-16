@@ -70,8 +70,7 @@ function VisitDetails(){
    <div className="dest-more" role="radiogroup" aria-label="Outros destinos">{places.filter(p=>!popular.includes(p)).map(p=>card(p))}</div>
   </section>
   {dest&&!auto&&<section className="full vd-block"><h3 className="vd-title"><i>2</i>Qual o motivo?</h3>
-   <><div className="chips" role="radiogroup" aria-label="Motivo da visita">{reasons.map(r=>{const Icon=reasonIcons[r];return <button type="button" key={r} role="radio" aria-checked={reason===r} className="chip" onClick={()=>setReason(r)}><Icon size={15}/>{r}</button>})}</div>
-    <label className="vd-host"><span>Quem vai receber você? <span className="optional">(opcional)</span></span><input name="host" placeholder="Ex.: Prof. Ricardo Almeida" minLength={3} maxLength={100}/></label></>
+   <><div className="chips" role="radiogroup" aria-label="Motivo da visita">{reasons.map(r=>{const Icon=reasonIcons[r];return <button type="button" key={r} role="radio" aria-checked={reason===r} className="chip" onClick={()=>setReason(r)}><Icon size={15}/>{r}</button>})}</div></>
   </section>}
   {dest&&<section className="full vd-block"><h3 className="vd-title"><i>{auto?2:3}</i>Quando você chega?<small>Acesso até 23h, quando o campus fecha</small></h3>
    <div className="chips" role="radiogroup" aria-label="Dia da visita">
